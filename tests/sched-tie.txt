@@ -1,0 +1,3 @@
+# P1 returns from I/O at the same tick P2 arrives.
+P2 3 1 1
+P1 1 3 1 1 1
