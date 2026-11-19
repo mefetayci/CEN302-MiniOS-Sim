@@ -1,24 +1,36 @@
 # MiniOS-Sim
 
-CEN 302 operating systems simulator in C11. This first development version
-runs FCFS on workloads with alternating CPU and I/O bursts.
+CEN 302 operating systems simulator in C11. Module A simulates CPU scheduling
+with FCFS, SJF, SRTF, preemptive priority and Round Robin.
 
 ## Build and run on Ubuntu 24.04
 
-```sh
+~~~sh
 make
-./minios sched -a fcfs tests/sched-single.txt
 ./minios sched -a fcfs tests/sched-io.txt
-./minios sched -a fcfs --csv tests/sched-io.txt
+./minios sched -a srtf --trace tests/sched-rr.txt
+./minios sched -a rr -q 2 --csv tests/sched-rr.txt
+./minios sched -a prio --aging 2 -c 1 tests/sched-aging.txt
+./minios sched --compare -q 2 tests/sched-rr.txt
 make test
-```
+make asan
+~~~
 
-Each workload row contains a process ID, arrival tick, priority and one or more
-bursts. Bursts start and end with CPU and alternate with I/O. Blank lines and
-comment lines beginning with `#` are ignored.
+Each non-comment row contains a process ID, arrival tick, nonnegative priority
+and a sequence of positive burst lengths. Bursts alternate CPU and I/O, starting
+and ending with CPU. Round Robin defaults to four ticks per time slice.
 
-FCFS picks the process that entered READY first, breaking simultaneous arrivals
-and I/O returns by PID. A CPU burst runs to completion before the next dispatch.
-The simulator can jump directly over idle intervals and completed CPU bursts.
-Waiting time counts time between entry into READY and dispatch. I/O time is
-tracked separately through the next READY timestamp.
+All policies share one event loop. At a given tick, arrivals and I/O returns
+enter READY in PID order before a completion, preemption or quantum expiry is
+handled. An interrupted process goes to the back of the ready queue. Equal SRTF
+or priority scores leave the current process running. Process IDs sort as text.
+
+With `--aging N`, every N ticks in READY improve a process's current priority
+by one level, down to zero. Processes retain improvements earned before
+dispatch. `-c C` adds C idle ticks when dispatch switches from the previous
+PID to a different PID, including across idle gaps. The chosen process stays
+READY during this delay and runs at its end. The initial dispatch incurs no cost.
+
+`--trace` logs state transitions before the Gantt chart and metrics. `--csv`
+prints only the PID-sorted metric rows and header, even when both flags are
+present. `--compare` reports the five policies in a single table.

@@ -1,0 +1,4 @@
+# P3 arrives during the switch to P2 and preempts at the next tick after dispatch.
+P1 0 1 1
+P2 1 2 2
+P3 2 0 1
