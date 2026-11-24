@@ -1,9 +1,31 @@
 #include <errno.h>
+#include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 #include "../sched/scheduler.h"
+
+static pthread_mutex_t deadline_mutex = PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t deadline_changed = PTHREAD_COND_INITIALIZER;
+static bool command_done;
+
+static void *watch_command(void *argument)
+{
+    const struct timespec *deadline = argument;
+    pthread_mutex_lock(&deadline_mutex);
+    while (!command_done) {
+        int status = pthread_cond_timedwait(&deadline_changed, &deadline_mutex, deadline);
+        if (status != 0 && !command_done) {
+            fputs(status == ETIMEDOUT ? "Simulation exceeded its time limit.\n"
+                                      : "Could not monitor the simulation time limit.\n", stderr);
+            _Exit(1);
+        }
+    }
+    pthread_mutex_unlock(&deadline_mutex);
+    return NULL;
+}
 
 static bool read_option_number(int argc, char **argv, int *index,
                                long long *value, long long minimum)
@@ -85,5 +107,28 @@ int main(int argc, char **argv)
         return 1;
     }
 
-    return run_scheduler(&options);
+    struct timespec deadline;
+    if (timespec_get(&deadline, TIME_UTC) != TIME_UTC) {
+        fputs("Could not read the clock for the simulation time limit.\n", stderr);
+        return 1;
+    }
+    /* Leave one second of margin under the project-wide 30-second limit. */
+    deadline.tv_sec += 29;
+    pthread_t watchdog;
+    if (pthread_create(&watchdog, NULL, watch_command, &deadline) != 0) {
+        fputs("Could not start the simulation time limit.\n", stderr);
+        return 1;
+    }
+
+    int status = run_scheduler(&options);
+    if (fflush(stdout) == EOF && status == 0) {
+        fputs("Could not finish writing simulation output.\n", stderr);
+        status = 1;
+    }
+    pthread_mutex_lock(&deadline_mutex);
+    command_done = true;
+    pthread_cond_signal(&deadline_changed);
+    pthread_mutex_unlock(&deadline_mutex);
+    pthread_join(watchdog, NULL);
+    return status;
 }

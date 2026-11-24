@@ -34,3 +34,16 @@ READY during this delay and runs at its end. The initial dispatch incurs no cost
 `--trace` logs state transitions before the Gantt chart and metrics. `--csv`
 prints only the PID-sorted metric rows and header, even when both flags are
 present. `--compare` reports the five policies in a single table.
+
+To check simultaneous events by hand, run Round Robin with `-q 2 --trace`
+on `tests/sched-rr.txt`. At t=2, P3 enters READY, then P1's quantum expires
+and P1 rejoins at the tail. P2 was already waiting. The queue at that moment
+is P2, P3, P1, and P2 is dispatched next.
+
+An unusually long simulation stops with an error after 29 seconds to stay
+within the project's 30-second command limit.
+
+## Milestone 1 scope
+
+This milestone covers the five baseline scheduling policies. The personal
+variant and capstone are pending. No bonus features are claimed for M1.
