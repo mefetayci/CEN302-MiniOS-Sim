@@ -3,6 +3,12 @@
 CEN 302 operating systems simulator in C11. Module A simulates CPU scheduling
 with FCFS, SJF, SRTF, preemptive priority and Round Robin.
 
+- Student: Muhammed Efe Taycı (220706019)
+- Personal variant: 27 (HRRN scheduling, readers–writers, buddy allocation,
+  LFU page replacement)
+- Planned final capstone: Integrated Kernel (`run`)
+- Bonuses attempted: none
+
 ## Build and run on Ubuntu 24.04
 
 ~~~sh
@@ -35,15 +41,39 @@ READY during this delay and runs at its end. The initial dispatch incurs no cost
 prints only the PID-sorted metric rows and header, even when both flags are
 present. `--compare` reports the five policies in a single table.
 
-To check simultaneous events by hand, run Round Robin with `-q 2 --trace`
-on `tests/sched-rr.txt`. At t=2, P3 enters READY, then P1's quantum expires
-and P1 rejoins at the tail. P2 was already waiting. The queue at that moment
-is P2, P3, P1, and P2 is dispatched next.
-
 An unusually long simulation stops with an error after 29 seconds to stay
 within the project's 30-second command limit.
 
-## Milestone 1 scope
+## Verify Milestone 1
 
-This milestone covers the five baseline scheduling policies. The personal
-variant and capstone are pending. No bonus features are claimed for M1.
+### FCFS with an I/O wait
+
+~~~sh
+./minios sched -a fcfs --trace tests/sched-io.txt
+./minios sched -a fcfs --csv tests/sched-io.txt
+~~~
+
+P1 uses the CPU from 0 to 2 and then waits for I/O until tick 4. P2, which
+arrives at tick 1, runs from 2 to 3. The CPU is idle until P1 returns at 4.
+P1 then runs its last CPU tick and finishes at 5. P1 spends zero ticks in
+READY, while P2 spends one tick in READY.
+
+~~~text
+| P1 0-2 | P2 2-3 | IDLE 3-4 | P1 4-5 |
+~~~
+
+### Round Robin with a two-tick quantum
+
+~~~sh
+./minios sched -a rr -q 2 --trace tests/sched-rr.txt
+~~~
+
+At t=2, P3 enters READY, then P1's quantum expires and P1 rejoins at the
+tail. P2 was already waiting. The queue is P2, P3, P1, and P2 runs next.
+
+~~~text
+| P1 0-2 | P2 2-4 | P3 4-5 | P1 5-7 | P2 7-8 | P1 8-9 |
+~~~
+
+The completion times for P1, P2 and P3 are 9, 8 and 5. The average waiting
+time is 3.33 ticks, and the run makes five context switches.
