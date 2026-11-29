@@ -11,6 +11,10 @@ with FCFS, SJF, SRTF, preemptive priority and Round Robin.
 
 ## Build and run on Ubuntu 24.04
 
+The M1 build was verified on Ubuntu 24.04 under WSL2 in a clean checkout.
+Use GCC and GNU Make from the repository root. `make` builds `./minios` with
+C11, `-Wall`, `-Wextra`, and `-pthread`.
+
 ~~~sh
 make
 ./minios sched -a fcfs tests/sched-io.txt
@@ -21,6 +25,21 @@ make
 make test
 make asan
 ~~~
+
+### Run from Windows PowerShell with WSL2
+
+Open PowerShell in the repository folder before running these commands.
+Replace `Ubuntu-24.04` with the distribution name shown by `wsl -l -v` if
+yours has a different name.
+
+~~~powershell
+wsl -d Ubuntu-24.04 -- make test
+wsl -d Ubuntu-24.04 -- ./minios sched -a fcfs --trace tests/sched-io.txt
+wsl -d Ubuntu-24.04 -- ./minios sched -a rr -q 2 --trace tests/sched-rr.txt
+wsl -d Ubuntu-24.04 -- ./minios sched --compare -q 2 tests/sched-rr.txt
+~~~
+
+## Scheduler behavior
 
 Each non-comment row contains a process ID, arrival tick, nonnegative priority
 and a sequence of positive burst lengths. Bursts alternate CPU and I/O, starting
@@ -45,6 +64,12 @@ An unusually long simulation stops with an error after 29 seconds to stay
 within the project's 30-second command limit.
 
 ## Verify Milestone 1
+
+`make test` reports 17 `PASS` results. The suite checks all five algorithms,
+I/O return and ties, priority aging, preemption, simultaneous arrival and
+quantum expiry, context-switch cost, output formats, and invalid input.
+`make asan` runs the same checks with AddressSanitizer and
+UndefinedBehaviorSanitizer enabled.
 
 ### FCFS with an I/O wait
 
