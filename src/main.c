@@ -5,7 +5,10 @@
 #include <string.h>
 #include <time.h>
 
+#include "../deadlock/deadlock.h"
 #include "../sched/scheduler.h"
+#include "../sync/sync.h"
+#include "variant.h"
 
 static pthread_mutex_t deadline_mutex = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t deadline_changed = PTHREAD_COND_INITIALIZER;
@@ -98,15 +101,43 @@ static bool parse_scheduler(int argc, char **argv, ScheduleOptions *options)
     return options->path[0] != '-';
 }
 
-int main(int argc, char **argv)
+static int run_command(int argc, char **argv)
 {
+    if (argc < 2) {
+        fputs("Usage: ./minios {sched|sync|deadlock|variant} ...\n", stderr);
+        return 1;
+    }
+    if (strcmp(argv[1], "sync") == 0) {
+        return run_sync(argc - 2, argv + 2);
+    }
+    if (strcmp(argv[1], "deadlock") == 0) {
+        return run_deadlock(argc - 2, argv + 2);
+    }
+    if (strcmp(argv[1], "variant") == 0) {
+        return run_variant(argc - 2, argv + 2);
+    }
+    if (strcmp(argv[1], "sched") != 0) {
+        fputs("Usage: ./minios {sched|sync|deadlock|variant} ...\n", stderr);
+        return 1;
+    }
+    if (argc >= 4 && strcmp(argv[2], "-a") == 0 &&
+        (strcmp(argv[3], "hrrn") == 0 || strcmp(argv[3], "lottery") == 0 ||
+         strcmp(argv[3], "mlfq") == 0)) {
+        puts("not implemented");
+        return 1;
+    }
+
     ScheduleOptions options = {0};
     if (!parse_scheduler(argc, argv, &options)) {
         fputs("Usage: ./minios sched {-a fcfs|sjf|srtf|prio|rr [-q QUANTUM] [-c COST] "
               "[--aging N] [--trace] [--csv] | --compare [-q QUANTUM]} FILE\n", stderr);
         return 1;
     }
+    return run_scheduler(&options);
+}
 
+int main(int argc, char **argv)
+{
     struct timespec deadline;
     if (timespec_get(&deadline, TIME_UTC) != TIME_UTC) {
         fputs("Could not read the clock for the simulation time limit.\n", stderr);
@@ -120,7 +151,7 @@ int main(int argc, char **argv)
         return 1;
     }
 
-    int status = run_scheduler(&options);
+    int status = run_command(argc, argv);
     if (fflush(stdout) == EOF && status == 0) {
         fputs("Could not finish writing simulation output.\n", stderr);
         status = 1;

@@ -1,0 +1,5 @@
+v=27
+scheduler=hrrn
+sync=rw
+allocator=buddy
+page=lfu

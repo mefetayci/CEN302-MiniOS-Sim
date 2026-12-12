@@ -1,7 +1,8 @@
 # MiniOS-Sim
 
-CEN 302 operating systems simulator in C11. Module A simulates CPU scheduling
-with FCFS, SJF, SRTF, preemptive priority and Round Robin.
+CEN 302 operating systems simulator in C11. Module A simulates CPU scheduling,
+Module B demonstrates thread synchronization, and Module C simulates deadlock
+avoidance, detection, and recovery.
 
 - Student: Muhammed Efe Taycı (220706019)
 - Personal variant: 27 (HRRN scheduling, readers–writers, buddy allocation,
@@ -11,7 +12,7 @@ with FCFS, SJF, SRTF, preemptive priority and Round Robin.
 
 ## Build and run on Ubuntu 24.04
 
-The M1 build was verified on Ubuntu 24.04 under WSL2 in a clean checkout.
+The build was verified on Ubuntu 24.04 under WSL2 in a clean checkout.
 Use GCC and GNU Make from the repository root. `make` builds `./minios` with
 C11, `-Wall`, `-Wextra`, and `-pthread`.
 
@@ -65,7 +66,7 @@ within the project's 30-second command limit.
 
 ## Verify Milestone 1
 
-`make test` reports 21 `PASS` results. The suite checks all five algorithms,
+The scheduler suite reports 21 `PASS` results. It checks all five algorithms,
 I/O return and ties, priority aging, preemption, simultaneous arrival and
 quantum expiry, context-switch cost, output formats, and invalid input.
 `make asan` runs the same checks with AddressSanitizer and
@@ -126,3 +127,76 @@ even though the file lists P2 first. The expected Gantt lines are
 At tick 4 the trace shows P2 entering READY, P1 moving from RUNNING to
 TERMINATED, and P2 starting. P1 completes exactly as its default
 four-tick quantum expires. The expected Gantt line is `| P1 0-4 | P2 4-5 |`.
+
+## Run and verify Milestone 2
+
+### Synchronization
+
+~~~sh
+./minios sync race -t 4 -n 200000
+./minios sync race -t 4 -n 200000 --unsafe
+./minios sync pc -p 2 -c 2 -b 1 -n 7 --seed 7
+./minios sync philo -n 5 -m 3 --strategy naive --seed 7
+./minios sync philo -n 5 -m 3 --strategy ordered --seed 7
+./minios sync philo -n 5 -m 3 --strategy waiter --seed 7
+./minios sync rw -r 4 -w 2 -n 12 --seed 8
+~~~
+
+The race command prints expected and actual counts and elapsed time. The
+buffer uses a mutex/condition-variable counting semaphore and verifies every
+item ID exactly once. Naive philosophers reproduce the first-round deadlock.
+The watchdog lists held and awaited forks after two seconds and returns 2.
+Ordered and waiter strategies report meals and longest waits. The assigned
+readers–writers variant admits multiple readers together, admits writers
+exclusively, and blocks new readers while a writer is queued.
+
+The synchronization commands reserve two of the 64 thread slots for the
+main thread and the command timer. The naive philosopher watchdog also uses
+one slot. Invalid inputs exit with status 1.
+
+### Deadlock
+
+~~~sh
+./minios deadlock bank tests/bank-classroom.txt
+./minios deadlock detect tests/detect-none.txt
+./minios deadlock detect tests/detect-victim.txt
+~~~
+
+Each input starts with the process and resource counts. Banker reads the
+total-resource vector, the Max and Allocation matrices, then zero or more
+`REQ Tn amount ...` lines. Detection reads the Available vector, the Allocation
+matrix and the Request matrix. Matrix rows are in T0, T1, ... order. Section
+labels and row labels in the example files are optional. Lines beginning with
+`#` are comments.
+
+Banker prints Available, Need and the safe sequence or `UNSAFE`, then handles
+each request using the state left by previous grants. Detection prints the
+deadlocked set, releases the victim's resources and checks again. It chooses
+the process with the fewest held units and breaks ties by higher PID.
+
+### Personal variant and test suite
+
+~~~sh
+# Set STUDENT_NO to the decimal number in the Student entry above.
+./minios variant "$STUDENT_NO"
+./minios variant "$STUDENT_NO" --workload
+./minios variant "$STUDENT_NO" --refs
+make test
+make asan
+make tsan
+~~~
+
+The personal inputs are saved in [variant27.workload](tests/variant27.workload)
+and [variant27.refs](tests/variant27.refs). The tests also compare all three
+variant outputs against the Classroom example.
+
+`make test` and `make asan` each run 35 checks across Modules A–C and the
+variant generator. `make tsan` runs the five safe synchronization cases.
+The ThreadSanitizer target uses a process-local `setarch -R` launch to avoid
+the GCC 13 shadow-memory layout conflict on Ubuntu/WSL2. It requires no
+system-wide configuration. With a compatible sanitizer runtime or when
+process personality changes are unavailable, use `make tsan TSAN_LAUNCH=`.
+
+The [M2 verification notes](docs/M2-verification.md) contain the five
+counter runs in each mode, the philosopher observations, and the check
+results for the resource simulations.

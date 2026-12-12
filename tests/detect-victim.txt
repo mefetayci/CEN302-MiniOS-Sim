@@ -1,0 +1,10 @@
+3 3
+Available 0 0 0
+Allocation
+T0 2 0 0
+T1 0 1 0
+T2 0 0 1
+Request
+T0 0 1 0
+T1 0 0 1
+T2 1 0 0

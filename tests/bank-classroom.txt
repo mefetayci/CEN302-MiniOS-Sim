@@ -1,0 +1,21 @@
+# Process count, resource count, totals, maximum claims, allocations, requests.
+5 3
+Total 10 5 7
+Max
+T0 7 5 3
+T1 3 2 2
+T2 9 0 2
+T3 2 2 2
+T4 4 3 3
+Allocation
+T0 0 1 0
+T1 2 0 0
+T2 3 0 2
+T3 2 1 1
+T4 0 0 2
+REQ T1 1 0 2
+REQ T4 3 3 0
+REQ T0 0 2 0
+REQ T0 9 0 0
+# Grant here proves the unsafe request did not consume two units of B.
+REQ T1 0 2 0
