@@ -1,0 +1,3 @@
+# P1 finishes on the tick when its default quantum expires and P2 arrives.
+P1 0 1 4
+P2 4 1 1

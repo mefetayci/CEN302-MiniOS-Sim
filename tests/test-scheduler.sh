@@ -31,12 +31,16 @@ check tests/sched-io.gantt gantt -a fcfs tests/sched-io.txt
 check tests/sched-io.csv exact -a fcfs --csv tests/sched-io.txt
 check tests/sched-io.trace trace -a fcfs --trace tests/sched-io.txt
 check tests/sched-tie.gantt gantt -a fcfs tests/sched-tie.txt
+check tests/sched-tie-prio.gantt gantt -a prio tests/sched-tie.txt
+check tests/sched-prio-equal.gantt gantt -a prio tests/sched-prio-equal.txt
 check tests/sched-sjf.csv exact -a sjf --csv tests/sched-rr.txt
 check tests/sched-srtf.csv exact -a srtf --csv tests/sched-rr.txt
 check tests/sched-rr.gantt gantt -a rr -q 2 tests/sched-rr.txt
 check tests/sched-rr.trace trace -a rr -q 2 --trace tests/sched-rr.txt
 check tests/sched-rr.csv exact -a rr -q 2 --trace --csv tests/sched-rr.txt
 check tests/sched-rr.summary exact -a rr -q 2 tests/sched-rr.txt
+check tests/sched-rr-boundary.gantt gantt -a rr tests/sched-rr-boundary.txt
+check tests/sched-rr-boundary.trace trace -a rr --trace tests/sched-rr-boundary.txt
 check tests/sched-prio.csv exact -a prio --csv tests/sched-aging.txt
 check tests/sched-aging.csv exact -a prio --aging 2 --csv tests/sched-aging.txt
 check tests/sched-switch.csv exact -a fcfs -c 1 --csv tests/sched-io.txt

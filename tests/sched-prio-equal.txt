@@ -1,0 +1,3 @@
+# Both processes arrive together with the same priority; input order is reversed.
+P2 0 1 1
+P1 0 1 1

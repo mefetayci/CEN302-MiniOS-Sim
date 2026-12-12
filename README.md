@@ -65,7 +65,7 @@ within the project's 30-second command limit.
 
 ## Verify Milestone 1
 
-`make test` reports 17 `PASS` results. The suite checks all five algorithms,
+`make test` reports 21 `PASS` results. The suite checks all five algorithms,
 I/O return and ties, priority aging, preemption, simultaneous arrival and
 quantum expiry, context-switch cost, output formats, and invalid input.
 `make asan` runs the same checks with AddressSanitizer and
@@ -102,3 +102,27 @@ tail. P2 was already waiting. The queue is P2, P3, P1, and P2 runs next.
 
 The completion times for P1, P2 and P3 are 9, 8 and 5. The average waiting
 time is 3.33 ticks, and the run makes five context switches.
+
+### Priority ordering and ties
+
+~~~sh
+./minios sched -a prio tests/sched-tie.txt
+./minios sched -a prio tests/sched-prio-equal.txt
+~~~
+
+In the first input, P1 completes its I/O at tick 3 as P2 arrives. P2 runs
+first at that tick because priority 1 ranks above priority 3. In the second
+input, both processes arrive at tick 0 with priority 1. P1 runs before P2,
+even though the file lists P2 first. The expected Gantt lines are
+`| IDLE 0-1 | P1 1-2 | IDLE 2-3 | P2 3-4 | P1 4-5 |` and
+`| P1 0-1 | P2 1-2 |`, respectively.
+
+### Round Robin completion on the quantum boundary
+
+~~~sh
+./minios sched -a rr --trace tests/sched-rr-boundary.txt
+~~~
+
+At tick 4 the trace shows P2 entering READY, P1 moving from RUNNING to
+TERMINATED, and P2 starting. P1 completes exactly as its default
+four-tick quantum expires. The expected Gantt line is `| P1 0-4 | P2 4-5 |`.
