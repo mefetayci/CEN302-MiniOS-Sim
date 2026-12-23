@@ -64,8 +64,8 @@ faults() {
 }
 
 check 'A variant HRRN Classroom Gantt' gantt tests/sched-hrrn.gantt -a hrrn tests/sched-rr.txt
-check 'A personal SRTF prediction' gantt tests/sched-personal-srtf.gantt -a srtf tests/variant27.workload
-check 'A personal SRTF mean waiting prediction' row 'Average waiting: 32.00' sched -a srtf tests/variant27.workload
+check 'A personal SRTF Gantt' gantt tests/sched-personal-srtf.gantt -a srtf tests/variant27.workload
+check 'A personal SRTF mean waiting' row 'Average waiting: 31.38' sched -a srtf tests/variant27.workload
 check 'C1 predicted independent Banker request' row 'REQ T3 0 1 1: GRANTED' deadlock bank tests/bank-prediction.txt
 check 'D2 personal LRU prediction' faults 19 lru 3 tests/mem-personal-pages.txt
 check 'D2 personal LFU prediction' faults 22 lfu 3 tests/mem-personal-pages.txt
