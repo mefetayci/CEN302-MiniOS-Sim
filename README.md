@@ -11,6 +11,7 @@ Banker's resource checks.
   LFU page replacement)
 - Final capstone: Integrated Kernel (`run`)
 - Bonuses attempted: none
+- [Final demo on Google Drive](https://drive.google.com/file/d/1VLoR9IiH2iSDTlm8Nzs0sxbdJRaUMXMn/view) (2:21, captioned, no audio)
 
 ## Build and run on Ubuntu 24.04
 
