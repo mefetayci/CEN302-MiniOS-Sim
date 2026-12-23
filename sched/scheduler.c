@@ -1,4 +1,5 @@
 #include "scheduler.h"
+#include "../common/input.h"
 
 #include <errno.h>
 #include <limits.h>
@@ -140,43 +141,6 @@ static void *grow(void *items, size_t *capacity, size_t item_size)
     return expanded;
 }
 
-/* 1 for a line, 0 for end of file, -1 for a read or allocation error. */
-static int read_line(FILE *input, char **line, size_t *capacity)
-{
-    size_t length = 0;
-    int ch;
-
-    while ((ch = fgetc(input)) != EOF && ch != '\n') {
-        if (ch == '\0') {
-            return -1;
-        }
-        if (*capacity <= length + 1) {
-            char *expanded = grow(*line, capacity, sizeof **line);
-            if (expanded == NULL) {
-                return -1;
-            }
-            *line = expanded;
-        }
-        (*line)[length++] = (char)ch;
-    }
-
-    if (ch == EOF && ferror(input)) {
-        return -1;
-    }
-    if (length == 0 && ch == EOF) {
-        return 0;
-    }
-    if (*line == NULL) {
-        *line = grow(NULL, capacity, sizeof **line);
-        if (*line == NULL) {
-            return -1;
-        }
-    }
-
-    (*line)[length] = '\0';
-    return 1;
-}
-
 static bool parse_number(const char *token, long long *value)
 {
     if (token == NULL) {
@@ -245,7 +209,7 @@ static bool read_workload(FILE *input, Process **processes, size_t *count)
     long long last_arrival = 0;
     int read_status;
 
-    while ((read_status = read_line(input, &line, &line_capacity)) > 0) {
+    while ((read_status = read_text_line(input, &line, &line_capacity)) > 0) {
         char *pid = strtok(line, " \t\r\v\f");
         if (pid == NULL || pid[0] == '#') {
             continue;

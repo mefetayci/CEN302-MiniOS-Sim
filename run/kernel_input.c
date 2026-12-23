@@ -1,5 +1,3 @@
-#define _POSIX_C_SOURCE 200809L
-
 #include "kernel_types.h"
 #include "../common/input.h"
 
@@ -108,7 +106,7 @@ static bool read_process(const Fields *fields, const KernelInput *input, Process
         !read_uint(fields->words[2], 1, input->memory, &process->memory)) {
         return false;
     }
-    process->pid = strdup(fields->words[0]);
+    process->pid = copy_text(fields->words[0]);
     process->maximum = read_vector(fields->words + 3, input->resources);
     if (process->pid == NULL || process->maximum == NULL) {
         return false;

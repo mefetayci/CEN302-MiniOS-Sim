@@ -1,5 +1,3 @@
-#define _POSIX_C_SOURCE 200809L
-
 #include "memory.h"
 #include "pool.h"
 #include "../common/input.h"
@@ -36,7 +34,7 @@ static bool read_requests(FILE *input, Request **requests, size_t *count)
             break;
         }
         *requests = expanded;
-        char *pid = strdup(fields.words[1]);
+        char *pid = copy_text(fields.words[1]);
         if (pid == NULL) {
             status = -1;
             break;

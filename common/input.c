@@ -1,11 +1,9 @@
-#define _POSIX_C_SOURCE 200809L
-
 #include "input.h"
 
 #include <errno.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/types.h>
+
 
 void *reserve_array(void *items, size_t *capacity, size_t item_size, size_t needed)
 {
@@ -32,25 +30,53 @@ void *reserve_array(void *items, size_t *capacity, size_t item_size, size_t need
     return expanded;
 }
 
+/* 1 for a line, 0 for end of file, -1 for a read or allocation error. */
+int read_text_line(FILE *file, char **line, size_t *capacity)
+{
+    size_t used = 0;
+    int ch;
+    while ((ch = fgetc(file)) != EOF && ch != '\n') {
+        if (ch == '\0' || used > SIZE_MAX - 2) {
+            return -1;
+        }
+        char *expanded = reserve_array(*line, capacity, sizeof **line, used + 2);
+        if (expanded == NULL) {
+            return -1;
+        }
+        *line = expanded;
+        (*line)[used++] = (char)ch;
+    }
+    if (ch == EOF && ferror(file)) {
+        return -1;
+    }
+    if (ch == EOF && used == 0) {
+        return 0;
+    }
+    if (*line == NULL) {
+        *line = reserve_array(NULL, capacity, sizeof **line, 1);
+        if (*line == NULL) {
+            return -1;
+        }
+    }
+    (*line)[used] = '\0';
+    return 1;
+}
+
 int read_fields(FILE *file, Fields *fields)
 {
     const char *whitespace = " \t\r\n\v\f";
     for (;;) {
         fields->count = 0;
-        ssize_t length = getline(&fields->line, &fields->line_capacity, file);
-        if (length < 0) {
-            return feof(file) && !ferror(file) ? 0 : -1;
-        }
-        if (memchr(fields->line, '\0', (size_t)length) != NULL) {
-            return -1;
+        int status = read_text_line(file, &fields->line, &fields->line_capacity);
+        if (status <= 0) {
+            return status;
         }
         char *comment = strchr(fields->line, '#');
         if (comment != NULL) {
             *comment = '\0';
         }
-        char *save = NULL;
-        for (char *word = strtok_r(fields->line, whitespace, &save); word != NULL;
-             word = strtok_r(NULL, whitespace, &save)) {
+        for (char *word = strtok(fields->line, whitespace); word != NULL;
+             word = strtok(NULL, whitespace)) {
             char **words = reserve_array(fields->words, &fields->capacity,
                                          sizeof *fields->words, fields->count + 1);
             if (words == NULL) {
@@ -63,6 +89,16 @@ int read_fields(FILE *file, Fields *fields)
             return 1;
         }
     }
+}
+
+char *copy_text(const char *text)
+{
+    size_t size = strlen(text) + 1;
+    char *copy = malloc(size);
+    if (copy != NULL) {
+        memcpy(copy, text, size);
+    }
+    return copy;
 }
 
 void destroy_fields(Fields *fields)
