@@ -203,7 +203,10 @@ The [M2 verification notes](docs/M2-verification.md) contain the five
 counter runs in each mode, the philosopher observations, and the check
 results for the resource simulations.
 
-## Final commands
+## Final report and commands
+
+The [final report](docs/REPORT.pdf) contains the design, experiments, worked
+predictions, sanitizer results and integrated kernel walkthrough.
 
 ~~~sh
 ./minios sched -a hrrn --trace tests/sched-rr.txt
