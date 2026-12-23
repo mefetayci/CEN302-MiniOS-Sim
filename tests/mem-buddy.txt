@@ -1,0 +1,6 @@
+# Classroom buddy split and merge.
+A P1 10
+A P2 20
+A P3 5
+F P1
+F P3

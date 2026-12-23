@@ -1,0 +1,10 @@
+# Distinguish the three choices with holes of 10, 8, and 20 KB.
+A P1 10
+A P2 6
+A P3 8
+A P4 6
+F P1
+F P3
+A P5 7
+A P6 50
+F P2

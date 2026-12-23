@@ -1,0 +1,6 @@
+# Page size 16, two frames.
+32
+49
+47
+64
+54

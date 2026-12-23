@@ -1,0 +1,8 @@
+page=2 FAULT victim=- frames=[2 -] physical=0
+page=3 FAULT victim=- frames=[2 3] physical=17
+page=2 HIT victim=- frames=[2 3] physical=15
+page=4 FAULT victim=3 frames=[2 4] physical=16
+page=3 FAULT victim=2 frames=[3 4] physical=6
+References: 5
+Page faults: 4
+Hit ratio: 20.00%

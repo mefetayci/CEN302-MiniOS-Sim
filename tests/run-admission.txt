@@ -1,0 +1,6 @@
+MEM 10
+RES 1
+QUANTUM 2
+P3 2 3 0 CPU 1  # Fits at t=2, but P2 is ahead in the admission queue.
+P2 2 6 1 CPU 1
+P1 1 7 1 CPU 2 REQ 1 CPU 1

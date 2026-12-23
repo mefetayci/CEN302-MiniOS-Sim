@@ -53,6 +53,7 @@ typedef struct Simulation Simulation;
 typedef struct {
     const char *name;
     long long (*score)(const Process *, const Simulation *);
+    int (*compare_ready)(const Process *, const Process *, const Simulation *);
     bool preemptive;
     bool time_slice;
     bool age_priority;
@@ -93,12 +94,25 @@ static long long priority_score(const Process *process, const Simulation *sim)
     return levels >= process->priority ? 0 : process->priority - levels;
 }
 
+static int compare_response_ratios(const Process *a, const Process *b, const Simulation *sim)
+{
+    /* GCC's wider integer keeps the comparison exact for large valid bursts. */
+    __int128 a_total = (__int128)(sim->now - a->ready_since) + a->remaining;
+    __int128 b_total = (__int128)(sim->now - b->ready_since) + b->remaining;
+    __int128 left = a_total * b->remaining;
+    __int128 right = b_total * a->remaining;
+    return (left < right) - (left > right);
+}
+
+enum { BASE_POLICIES = 5 };
+
 static const Policy policies[] = {
     { .name = "fcfs" },
     { .name = "sjf", .score = remaining_score },
     { .name = "srtf", .score = remaining_score, .preemptive = true },
     { .name = "prio", .score = priority_score, .preemptive = true, .age_priority = true },
-    { .name = "rr", .time_slice = true }
+    { .name = "rr", .time_slice = true },
+    { .name = "hrrn", .compare_ready = compare_response_ratios }
 };
 
 bool find_policy(const char *name, size_t *index)
@@ -335,12 +349,15 @@ static Process *choose_next(const Simulation *sim)
 
         long long score = sim->policy->score == NULL ? 0 : sim->policy->score(candidate, sim);
         bool earlier_ready = best != NULL && candidate->ready_since < best->ready_since;
-        bool ahead_in_fifo = sim->policy->score == NULL && best != NULL &&
-                             candidate->ready_since == best->ready_since &&
+        bool ahead_in_fifo = sim->policy->score == NULL && sim->policy->compare_ready == NULL &&
+                             best != NULL && candidate->ready_since == best->ready_since &&
                              best->requeued && !candidate->requeued;
+        int rank = (score > best_score) - (score < best_score);
+        if (best != NULL && sim->policy->compare_ready != NULL) {
+            rank = sim->policy->compare_ready(candidate, best, sim);
+        }
         /* PID-sorted traversal supplies the last tie-break. */
-        if (best == NULL || score < best_score ||
-            (score == best_score && (earlier_ready || ahead_in_fifo))) {
+        if (best == NULL || rank < 0 || (rank == 0 && (earlier_ready || ahead_in_fifo))) {
             best = candidate;
             best_score = score;
         }
@@ -578,9 +595,8 @@ static void print_run(const Simulation *sim, Summary result)
 
 static int run_policies(Process *processes, size_t count, const ScheduleOptions *options)
 {
-    const size_t policy_count = sizeof policies / sizeof policies[0];
-    Summary results[sizeof policies / sizeof policies[0]];
-    size_t run_count = options->compare ? policy_count : 1;
+    Summary results[BASE_POLICIES];
+    size_t run_count = options->compare ? BASE_POLICIES : 1;
     for (size_t run = 0; run < run_count; ++run) {
         const Policy *policy = &policies[options->compare ? run : options->policy];
         for (size_t i = 0; i < count; ++i) {

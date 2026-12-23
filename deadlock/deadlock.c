@@ -1,4 +1,5 @@
 #include "deadlock.h"
+#include "banker.h"
 
 #include <ctype.h>
 #include <errno.h>
@@ -221,16 +222,6 @@ static long long held(const System *system, int pid)
     return total;
 }
 
-static bool fits(const long long *claim, const long long *work, int count)
-{
-    for (int r = 0; r < count; ++r) {
-        if (claim[r] > work[r]) {
-            return false;
-        }
-    }
-    return true;
-}
-
 static int finish_possible(System *system, bool detect)
 {
     int m = system->resources;
@@ -239,23 +230,8 @@ static int finish_possible(System *system, bool detect)
         system->finished[pid] = system->removed[pid] || (detect && held(system, pid) == 0);
     }
 
-    int count = 0;
-    for (;;) {
-        int next = 0;
-        while (next < system->processes &&
-               (system->finished[next] ||
-                !fits(system->claims + (size_t)next * m, system->work, m))) {
-            ++next;
-        }
-        if (next == system->processes) {
-            return count;
-        }
-        system->sequence[count++] = next;
-        system->finished[next] = true;
-        for (int r = 0; r < m; ++r) {
-            system->work[r] += system->allocation[(size_t)next * m + r];
-        }
-    }
+    return finish_sequence(system->processes, m, system->claims, system->allocation,
+                           system->work, system->finished, system->sequence);
 }
 
 static void print_vector(const long long *values, int count)
@@ -305,9 +281,9 @@ static void run_banker(System *system, const Request *requests, size_t count)
             printf(" %lld", request->amount[r]);
         }
         fputs(": ", stdout);
-        if (!fits(request->amount, system->claims + (size_t)request->pid * m, m)) {
+        if (!resources_fit(request->amount, system->claims + (size_t)request->pid * m, m)) {
             puts("DENIED: exceeds need");
-        } else if (!fits(request->amount, system->available, m)) {
+        } else if (!resources_fit(request->amount, system->available, m)) {
             puts("WAIT: resources not available");
         } else {
             apply_request(system, request, 1);

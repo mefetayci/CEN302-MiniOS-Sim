@@ -2,12 +2,14 @@
 
 CEN 302 operating systems simulator in C11. Module A simulates CPU scheduling,
 Module B demonstrates thread synchronization, and Module C simulates deadlock
-avoidance, detection, and recovery.
+avoidance, detection, and recovery. Module D simulates contiguous memory and
+paging. The integrated kernel combines Round Robin, first-fit admission and
+Banker's resource checks.
 
 - Student: Muhammed Efe Taycı (220706019)
 - Personal variant: 27 (HRRN scheduling, readers–writers, buddy allocation,
   LFU page replacement)
-- Planned final capstone: Integrated Kernel (`run`)
+- Final capstone: Integrated Kernel (`run`)
 - Bonuses attempted: none
 
 ## Build and run on Ubuntu 24.04
@@ -190,8 +192,8 @@ The personal inputs are saved in [variant27.workload](tests/variant27.workload)
 and [variant27.refs](tests/variant27.refs). The tests also compare all three
 variant outputs against the Classroom example.
 
-`make test` and `make asan` each run 35 checks across Modules A–C and the
-variant generator. `make tsan` runs the five safe synchronization cases.
+`make test` and `make asan` each run 62 checks for Modules A–D, the variant
+generator and the integrated kernel. `make tsan` runs the five safe synchronization cases.
 The ThreadSanitizer target uses a process-local `setarch -R` launch to avoid
 the GCC 13 shadow-memory layout conflict on Ubuntu/WSL2. It requires no
 system-wide configuration. With a compatible sanitizer runtime or when
@@ -200,3 +202,49 @@ process personality changes are unavailable, use `make tsan TSAN_LAUNCH=`.
 The [M2 verification notes](docs/M2-verification.md) contain the five
 counter runs in each mode, the philosopher observations, and the check
 results for the resource simulations.
+
+## Final commands
+
+~~~sh
+./minios sched -a hrrn --trace tests/sched-rr.txt
+./minios mem alloc -a first -m 50 tests/mem-alloc-fits.txt
+./minios mem alloc -a best -m 50 tests/mem-alloc-fits.txt
+./minios mem alloc -a worst -m 50 tests/mem-alloc-fits.txt
+./minios mem alloc -a buddy -m 64 tests/mem-buddy.txt
+./minios mem page -a lru -f 2 -p 16 --trace tests/mem-logical.txt
+./minios mem page -a fifo -f 3 --pages tests/mem-belady.txt
+./minios mem page -a opt -f 3 --pages tests/mem-classroom-pages.txt
+./minios mem page -a lfu -f 3 --pages --trace tests/mem-personal-pages.txt
+./minios run tests/run-classroom.txt
+~~~
+
+HRRN dispatches the READY process with the greatest (wait + CPU burst) /
+CPU burst ratio. It uses integer comparison and the usual READY-time and PID
+ties. The five-policy comparison remains available with `sched --compare`.
+
+Allocation reads `A PID KB` and `F PID`. It prints an inclusive memory map
+after each request and reports failed requests, total free memory, the
+largest hole, hole count and external fragmentation. A full pool's external
+fragmentation is reported as zero. Buddy requires a power-of-two pool and
+adds internal fragmentation in KB. A repeated allocation for a live PID or
+a free of an unknown PID counts as a failed request.
+
+Paging reads one decimal logical address per line. Provide `-p PAGE_SIZE`
+to print physical addresses or `--pages` for page-number inputs. With
+`--trace`, each reference shows the hit or fault, any victim, and the frame
+contents. The variant generator emits page numbers on one line, so use
+`tr ' ' '\n'` to convert its output to a paging input. The personal
+one-page-per-line input is available in
+[tests/mem-personal-pages.txt](tests/mem-personal-pages.txt).
+
+The integrated kernel reads a `MEM`, `RES`, and `QUANTUM` header followed
+by process lines. A process gives its PID, arrival tick, memory requirement,
+one maximum claim per resource, and CPU/REQ/REL steps. Resources are requested
+or released between CPU steps. The output includes admissions, grants,
+blocks, releases, terminations, the Gantt chart and each process's arrival,
+admission, completion and BLOCKED time. Comments begin with `#`.
+[Classroom capstone input](tests/run-classroom.txt) and its
+[expected output](tests/run-classroom.out) are included.
+
+Alternatives assigned to other variants and the filesystem capstone report
+`not implemented` and exit with status 1.
