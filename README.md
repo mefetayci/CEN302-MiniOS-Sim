@@ -6,12 +6,11 @@ avoidance, detection, and recovery. Module D simulates contiguous memory and
 paging. The integrated kernel combines Round Robin, first-fit admission and
 Banker's resource checks.
 
-- Student: Muhammed Efe Taycı (220706019)
+- Student: Muhammed Efe Taycı
 - Personal variant: 27 (HRRN scheduling, readers–writers, buddy allocation,
   LFU page replacement)
 - Final capstone: Integrated Kernel (`run`)
 - Bonuses attempted: none
-- [Final demo on Google Drive](https://drive.google.com/file/d/1VLoR9IiH2iSDTlm8Nzs0sxbdJRaUMXMn/view) (2:21, captioned, no audio)
 
 ## Build and run on Ubuntu 24.04
 
@@ -180,7 +179,8 @@ the process with the fewest held units and breaks ties by higher PID.
 ### Personal variant and test suite
 
 ~~~sh
-# Set STUDENT_NO to the decimal number in the Student entry above.
+# Enter your own student number when prompted below.
+read -r STUDENT_NO
 ./minios variant "$STUDENT_NO"
 ./minios variant "$STUDENT_NO" --workload
 ./minios variant "$STUDENT_NO" --refs
